@@ -56,13 +56,11 @@
             border: 2px solid #555;
         }
         
-        /* NEW: GREEN for Durian Fall Detection */
         .status-alert-durian {
             background-color: #004d26; border: 2px solid #00e676; 
             box-shadow: 0 0 20px rgba(0, 230, 118, 0.5); color: #fff;
         }
 
-        /* NEW: RED for Monkey Detection */
         .status-alert-monkey {
             background-color: #4a0000; border: 2px solid #ff1744; 
             box-shadow: 0 0 20px rgba(255, 23, 68, 0.5); color: #fff;
@@ -70,7 +68,6 @@
 
         .status-default { border: 2px solid #555; color: #b0b0b0; }
         
-        /* --- EVENT LOG STYLING --- */
         #event-log-area {
             background-color: #1e1e1e; padding: 20px; margin: 0 auto;
             max-width: 800px; border-radius: 12px; margin-top: 20px;
@@ -81,7 +78,6 @@
         }
         #events-log li { padding: 8px 0; border-bottom: 1px dotted #333; }
 
-        /* --- MODAL STYLING --- */
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; overflow-y: auto; }
         .modal-content-box { background: #1e1e1e; color: #fff; padding: 20px; border-radius: 10px; width: 80%; max-width: 500px; margin: 10% auto; max-height: 80vh; overflow-y: auto; }
         .close-button-outside { position: absolute; top: 8%; right: 12%; color: #fff; background: none; border: none; font-size: 2.2em; font-weight: bold; cursor: pointer; z-index: 101; text-shadow: 0 0 5px rgba(0,0,0,0.8); }
@@ -108,7 +104,6 @@
         <div id="fall-detection-section" class="section-box status-default" onclick="showDetails('fall')">
             <h2>Durian Fall Detection</h2>
             <p id="fall-status">Monitoring...</p>
-            <p id="current-weight">Weight: 0.00 kg</p>
         </div>
 
         <div id="monkey-detection-section" class="section-box status-default" onclick="showDetails('intrusion')">
@@ -151,36 +146,25 @@
         let allConfirmedIntrusions = []; 
         let allConfirmedFalls = []; 
 
-        // Listen for Intrusions (Text logs)
         db.ref('intrusion_images').on('value', (snapshot) => {
             allConfirmedIntrusions = []; 
-            snapshot.forEach((child) => {
-                allConfirmedIntrusions.push(child.val());
-            });
+            snapshot.forEach((child) => { allConfirmedIntrusions.push(child.val()); });
             allConfirmedIntrusions.sort((a, b) => b.timestamp - a.timestamp);
         });
         
-        // Listen for Fall History
         db.ref('fall_events_log').on('value', (snapshot) => {
             allConfirmedFalls = [];
-            snapshot.forEach((child) => {
-                allConfirmedFalls.push(child.val());
-            });
+            snapshot.forEach((child) => { allConfirmedFalls.push(child.val()); });
             allConfirmedFalls.sort((a, b) => b.timestamp - a.timestamp);
         });
 
-        // Listen for Counter
         db.ref('metrics/durian_fall_count').on('value', (snapshot) => {
             document.getElementById('durian-count').textContent = snapshot.val() || 0;
         });
 
-        // Real-Time Status & Colors
         db.ref('orchard_status/zone_a').on('value', (snapshot) => {
-            const data = snapshot.val() || { net_weight_g: 0, fall_detected: false, intrusion_detected: false };
+            const data = snapshot.val() || { fall_detected: false, intrusion_detected: false };
             
-            document.getElementById('current-weight').textContent = `Weight: ${(data.net_weight_g / 1000).toFixed(2)} kg`; 
-
-            // Durian Box (GREEN)
             const fBox = document.getElementById('fall-detection-section');
             if (data.fall_detected) {
                 document.getElementById('fall-status').textContent = "DURIAN FALL DETECTED!";
@@ -190,7 +174,6 @@
                 fBox.className = "section-box status-default";
             }
 
-            // Monkey Box (RED)
             const mBox = document.getElementById('monkey-detection-section');
             if (data.intrusion_detected) {
                 document.getElementById('monkey-status').textContent = "MONKEY ALERT!";
@@ -201,13 +184,12 @@
             }
         });
 
-        // Bottom log list
         db.ref('fall_events_log').limitToLast(10).on('child_added', (snapshot) => {
             const data = snapshot.val();
             const time = new Date(data.timestamp * 1000).toLocaleTimeString();
             const li = document.createElement('li');
             li.style.color = data.alert_status.includes("FALL") ? '#00e676' : '#ff9800';
-            li.innerHTML = `[${time}] <strong>${data.alert_status}</strong> (${(data.net_weight_g/1000).toFixed(2)} kg)`;
+            li.innerHTML = `[${time}] <strong>${data.alert_status}</strong>`;
             const log = document.getElementById('events-log');
             log.prepend(li);
             if (log.lastChild && log.lastChild.textContent.includes('Awaiting')) { log.removeChild(log.lastChild); }
@@ -224,7 +206,7 @@
             } else {
                 dataList.forEach(item => {
                     const time = new Date(item.timestamp * 1000).toLocaleString();
-                    const detail = type === 'fall' ? `${(item.net_weight_g/1000).toFixed(2)} kg` : "Alarm Activated";
+                    const detail = type === 'fall' ? "Durian Detected" : "Alarm Activated";
                     body.innerHTML += `<div class="log-item"><span class="log-time">${time}</span><br>Status: ${detail}</div>`;
                 });
             }
